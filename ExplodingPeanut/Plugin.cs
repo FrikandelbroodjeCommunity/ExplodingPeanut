@@ -5,6 +5,7 @@ using InventorySystem.Items.ThrowableProjectiles;
 using LabApi.Events.Arguments.PlayerEvents;
 using LabApi.Events.Handlers;
 using LabApi.Features;
+using LabApi.Features.Wrappers;
 using LabApi.Loader.Features.Plugins;
 using Mirror;
 using PlayerRoles;
@@ -25,21 +26,6 @@ public class Plugin : Plugin<Config>
 
     private static readonly Random Random = new();
 
-    private static ThrowableItem Template
-    {
-        get
-        {
-            if (_template == null)
-            {
-                InventoryItemLoader.TryGetItem(ItemType.GrenadeHE, out _template);
-            }
-
-            return _template;
-        }
-    }
-
-    private static ThrowableItem _template;
-
     public override void Enable()
     {
         PlayerEvents.Death += OnPlayerDied;
@@ -52,15 +38,8 @@ public class Plugin : Plugin<Config>
 
     private void OnPlayerDied(PlayerDeathEventArgs ev)
     {
-        if (ev.OldRole != RoleTypeId.Scp173 || Random.Next(100) >= Config.ExplodeChance || Template == null) return;
+        if (ev.OldRole != RoleTypeId.Scp173 || Random.Next(100) >= Config.ExplodeChance) return;
 
-        var grenade = Object.Instantiate(Template.Projectile, ev.OldPosition, Quaternion.identity);
-        if (grenade is TimeGrenade time)
-        {
-            time._fuseTime = Config.FuseTime;
-        }
-
-        NetworkServer.Spawn(grenade.gameObject);
-        grenade.ServerActivate();
+        TimedGrenadeProjectile.SpawnActive(ev.OldPosition, ItemType.GrenadeHE, null, Config.FuseTime);
     }
 }
